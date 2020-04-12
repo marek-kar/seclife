@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.8", "3.9"]
+
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v2
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Poetry
+        run: |
+          curl -sSL https://install.python-poetry.org | python3 -
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Check formatting (black)
+        run: poetry run black --check .
+
+      - name: Check import order (isort)
+        run: poetry run isort --check-only .
+
+      - name: Lint (flake8)
+        run: poetry run flake8 seclife tests
+
+      - name: Type check (mypy)
+        run: poetry run mypy seclife
+
+      - name: Test (pytest)
+        run: poetry run pytest -v
